@@ -1,43 +1,30 @@
-from os import error, mkdir
+"""Common imports and global setup shared by all modules.
+
+On import, a time-stamped output folder ``figures/<timestamp>`` is created
+(or the folder given by the environment variable ``JCAS_OUTDIR``).
+All figures, text files with plot data, and the log file of a run are written there.
+"""
+import os
 import io
 import logging
 import datetime
-import time
 from logging import raiseExceptions
 
-# Setup logging
-namespace = str(datetime.datetime.now())
-figdir = "figures/"+namespace
-mkdir(figdir)
-logging.basicConfig(filename=figdir+"/log"+namespace+".txt",level=logging.DEBUG,filemode='w')
-
-#from numpy.core.fromnumeric import argmax
 import numpy as np
 import torch
-from torch._C import dtype
 import torch.nn as nn
 import torch.optim as optim
-logging.getLogger('matplotlib').setLevel(logging.WARNING)
-import matplotlib.pyplot as plt
 import matplotlib
-
+import matplotlib.pyplot as plt
 import pickle
 
-import os
+# Output folder (figures/<timestamp>, or the folder given by the environment variable JCAS_OUTDIR) and logging
+namespace = str(datetime.datetime.now())
+figdir = os.environ.get("JCAS_OUTDIR") or os.path.join("figures", namespace)
+os.makedirs(figdir, exist_ok=True)
+logging.basicConfig(filename=os.path.join(figdir, "log" + namespace + ".txt"), level=logging.DEBUG, filemode='w')
+logging.getLogger('matplotlib').setLevel(logging.WARNING)
 logging.getLogger('PIL').setLevel(logging.WARNING)
 
-device = torch.cuda.current_device() if torch.cuda.is_available() else 'cpu'
-
-
-logging.info("Device is "+ str(device))
-
-if device == 'cuda':
-    try:
-        import cupy as cp
-    except:
-        import numpy as cp
-else:
-    import numpy as cp
-#from scipy.stats import ncx2,chi2
-
-time.sleep(10)
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
+logging.info("Device is " + str(device))

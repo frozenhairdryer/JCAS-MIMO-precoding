@@ -1,9 +1,8 @@
 import sys, os
-# insert at position 1 in the path, as 0 is the path of this file.
+# The modules inside this package import each other by their plain module name
+# (e.g. ``from functions import *``), so the package folder is added to the path.
 sys.path.insert(1, os.path.dirname(__file__))
 
-
-from imports import * 
-from NN_classes import Beamformer,Encoder,Decoder,Radar_receiver
-from functions import * 
-from training_routine import train_network
+from imports import *
+from NN_classes import Beamformer, Decoder
+from functions import *
