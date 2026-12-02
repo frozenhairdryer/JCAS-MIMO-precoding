@@ -194,9 +194,11 @@ class system_runner():
         N_valid: number of samples (N_valid * N_block) of the fixed validation labels
         beta_c: magnitude |h_target| of the target path in the channel of UE1
         D_processing: None (power detector) or "sw" (sample weighting) at the sensing receiver
+        sw_streams: transmit streams (0..num_ue-1: UEs, num_ue: x_s) considered by sample weighting, i.e. the
+            streams that can illuminate a target in the sensing area (default None: all streams)
     """
     def __init__(self, M=16, SNR_s=[1, 1], SNR_c=[100, 200], train_params=[50, 100, 0.01, 1, 1], max_target=1, NNs=None,
-                 num_ue=2, sens_beam=0, N_valid=10000, beta_c=0, D_processing=None):
+                 num_ue=2, sens_beam=0, N_valid=10000, beta_c=0, D_processing=None, sw_streams=None):
         self.M = M
         self.SNR_s = SNR_s
         self.SNR_c = SNR_c
@@ -206,6 +208,7 @@ class system_runner():
         self.sens_beam = sens_beam
         self.beta_c = beta_c
         self.detect_processing = D_processing
+        self.sw_streams = sw_streams
 
         k_a = [16, 1]  # antenna array
 
@@ -343,11 +346,11 @@ class system_runner():
         elif self.detect_processing == "sw":
             # The sensing receiver knows the transmit streams x_u but not the AoA of the target, i.e. not which stream
             # illuminates it (e.g. S_QAM+CM: x_1 in [10 deg, 20 deg], x_s elsewhere). One sample-weighting statistic
-            # D_SW,u is computed per stream u with weights from |x_u,l|^2 and normalized by its heuristic threshold
-            # (chi-squared threshold scaled by the mean weight, Sec. IV-A2); the decision statistic is the maximum
-            # over the streams.
-            n_streams = self.num_ue + self.sens_beam
-            amplitudes = [torch.abs(encoded[:, u, 0]).reshape(-1, cpr_max) for u in range(n_streams)]
+            # D_SW,u is computed per candidate stream u (self.sw_streams, default: all streams) with weights from
+            # |x_u,l|^2 and normalized by its heuristic threshold (chi-squared threshold scaled by the mean weight,
+            # Sec. IV-A2); the decision statistic is the maximum over the candidate streams.
+            streams = self.sw_streams if self.sw_streams is not None else range(self.num_ue + self.sens_beam)
+            amplitudes = [torch.abs(encoded[:, u, 0]).reshape(-1, cpr_max) for u in streams]
             K_rx = int(self.beam.kx*self.beam.ky)
 
             def max_sw_statistic(x):
